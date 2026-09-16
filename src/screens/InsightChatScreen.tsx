@@ -43,13 +43,13 @@ export function InsightChatScreen() {
     }
 
     const windowSize =
-      trendRange === "day" ? 4 : trendRange === "week" ? 7 : 30;
+      trendRange === "day" ? 1 : trendRange === "week" ? 7 : 30;
     return dashboard.trends.slice(-windowSize);
-  }, [dashboard?.trends, trendRange]);
+  }, [dashboard, trendRange]);
 
   const trendValues = useMemo(
     () =>
-      filteredTrends.map((item) => Number(item.avg_breathing_rate.toFixed(1))),
+      filteredTrends.map((item) => item.avg_breathing_rate),
     [filteredTrends],
   );
   const trendLabels = useMemo(
@@ -64,7 +64,7 @@ export function InsightChatScreen() {
   );
 
   useEffect(() => {
-    messageScrollRef.current?.scrollToEnd({ animated: true });
+    messageScrollRef.current?.scrollToEnd({ animated: false });
   }, [messages.length]);
 
   const handleSend = useCallback(async () => {
@@ -190,9 +190,11 @@ export function InsightChatScreen() {
 
         <AgapCard className="mb-2 rounded-2xl px-3 py-2">
           <TextInput
+            accessibilityLabel="Question about your recording"
+            maxLength={1200}
             value={draft}
             onChangeText={setDraft}
-            placeholder="Ask your sleep coach..."
+            placeholder="Ask about your recording..."
             placeholderTextColor="#7F98C0"
             multiline
             numberOfLines={2}
@@ -201,18 +203,19 @@ export function InsightChatScreen() {
           />
         </AgapCard>
 
+        <Text className="mb-3 text-xs text-[#B8C8E8]">Questions are stored with the selected session on your backend. Clear view only clears this screen.</Text>
         <View className="flex-row gap-3">
           <View className="flex-1">
             <AgapButton
               title={isStreaming ? "Thinking..." : "Send"}
               isLoading={isStreaming}
-              disabled={!draft.trim()}
+              disabled={draft.trim().length < 3 || isLoadingContext}
               onPress={() => void handleSend()}
             />
           </View>
           <View className="flex-1">
             <AgapButton
-              title="Clear"
+              title="Clear view"
               variant="secondary"
               disabled={isStreaming}
               onPress={resetChat}

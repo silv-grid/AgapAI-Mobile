@@ -20,43 +20,17 @@ export function ScreenContainer({
       end={{ x: 1, y: 1 }}
       style={{ flex: 1 }}
     >
-      <LinearGradient
-        colors={["rgba(127, 160, 222, 0.18)", "rgba(127, 160, 222, 0)"]}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={{
-          position: "absolute",
-          top: -80,
-          right: -40,
-          width: 260,
-          height: 260,
-          borderRadius: 130,
-        }}
-      />
-      <LinearGradient
-        colors={["rgba(167, 162, 251, 0.14)", "rgba(167, 162, 251, 0)"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{
-          position: "absolute",
-          bottom: -110,
-          left: -70,
-          width: 300,
-          height: 300,
-          borderRadius: 150,
-        }}
-      />
       <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
         {scrollable ? (
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 40, paddingHorizontal: 20 }}
+            contentContainerStyle={{ paddingBottom: 40, paddingHorizontal: 20, width: "100%", maxWidth: 880, alignSelf: "center" }}
             className={`${contentClassName}`.trim()}
           >
             {children}
           </ScrollView>
         ) : (
-          <View className={`flex-1 px-5 ${contentClassName}`.trim()}>
+          <View style={{width:"100%",maxWidth:880,alignSelf:"center"}} className={`flex-1 px-5 ${contentClassName}`.trim()}>
             {children}
           </View>
         )}

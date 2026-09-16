@@ -1,6 +1,8 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Text, View } from "react-native";
+import {useState} from "react";
+import {getApiBaseUrl} from "../services/api/client";
+import { Text, TextInput, View } from "react-native";
 import { AgapButton } from "../components/common/AgapButton";
 import { AgapCard } from "../components/common/AgapCard";
 import { AgapHeader } from "../components/common/AgapHeader";
@@ -25,7 +27,10 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export function ProfileScreen() {
   const navigation = useNavigation<Nav>();
-  const { appMode, selectedSessionId, sessionDeviceFilter } = useAppStore();
+  const { appMode, selectedSessionId, sessionDeviceFilter, connect } = useAppStore();
+  const [url, setUrl] = useState(getApiBaseUrl());
+  const [token, setToken] = useState("");
+  const [connectionError, setConnectionError] = useState("");
   const { rootInfo, health, isLoading, refresh } = useServiceStatus();
 
   return (
@@ -37,6 +42,17 @@ export function ProfileScreen() {
       />
 
       {isLoading ? <LoadingState label="Loading profile context..." /> : null}
+      <AgapCard className="mb-4">
+        <Text className="text-lg font-semibold text-[#F5F8FF]">Backend connection</Text>
+        <Text className="mt-2 text-sm leading-6 text-[#B8C8E8]">Use your AgapAI backend address. On a phone, localhost refers to the phone itself. The token stays in memory until the app closes.</Text>
+        <Text className="mt-4 mb-2 text-sm text-[#B8C8E8]">Backend URL</Text>
+        <TextInput accessibilityLabel="Backend URL" value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" className="rounded-xl border border-[#56749C] p-3 text-[#F5F8FF]" />
+        <Text className="mt-4 mb-2 text-sm text-[#B8C8E8]">Access token (if required)</Text>
+        <TextInput accessibilityLabel="Access token" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry className="rounded-xl border border-[#56749C] p-3 text-[#F5F8FF]" />
+        {connectionError ? <Text accessibilityRole="alert" className="mt-2 text-[#FFADB1]">{connectionError}</Text> : null}
+        <View className="mt-4"><AgapButton title="Connect to backend" onPress={() => {try {connect(url,token);} catch(error) {setConnectionError(error instanceof Error ? error.message : "Unable to configure connection.");}}} /></View>
+      </AgapCard>
+
 
       <AgapCard>
         <Text className="text-[11px] uppercase tracking-[1px] text-[#8FAAD2]">

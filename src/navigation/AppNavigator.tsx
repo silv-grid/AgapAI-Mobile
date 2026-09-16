@@ -1,3 +1,4 @@
+import {useReducedMotion} from "../hooks/useReducedMotion";
 import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
@@ -103,13 +104,14 @@ function MainTabsNavigator() {
 }
 
 export function AppNavigator() {
+  const reduced = useReducedMotion();
   return (
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator
         initialRouteName="MainTabs"
         screenOptions={{
           headerShown: false,
-          animation: "slide_from_right",
+          animation: reduced ? "none" : "slide_from_right",
           contentStyle: { backgroundColor: "#041027" },
         }}
       >

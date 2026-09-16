@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+/* eslint-disable react-hooks/set-state-in-effect -- These effects subscribe to asynchronous API work and publish loading/request state. */
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toAppError } from "../services/api/errors";
 import { getSessionSummary } from "../services/api/sessionService";
 import type { AppError } from "../types/api";
 import type { SessionSummary } from "../types/session";
 
-const summaryCache = new Map<string, SessionSummary>();
+
 
 export type UseSessionDetailResult = {
   session: SessionSummary | null;
@@ -20,7 +21,10 @@ export function useSessionDetail(
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<AppError | null>(null);
 
+  const request = useRef<AbortController | null>(null);
   const refresh = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController(); request.current = controller;
     if (!sessionId) {
       setSession(null);
       setError({ message: "No session selected." });
@@ -32,24 +36,21 @@ export function useSessionDetail(
     setError(null);
 
     try {
-      const cached = summaryCache.get(sessionId);
-      if (cached) {
-        setSession(cached);
-      }
-
-      const response = await getSessionSummary(sessionId);
-      summaryCache.set(sessionId, response);
+      const response = await getSessionSummary(sessionId, {signal:controller.signal});
+      if (controller.signal.aborted) return;
       setSession(response);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setError(toAppError(err));
       setSession(null);
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
   }, [sessionId]);
 
   useEffect(() => {
     void refresh();
+    return () => request.current?.abort();
   }, [refresh]);
 
   return {

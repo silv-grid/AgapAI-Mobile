@@ -1,111 +1,27 @@
-import { useCallback, useEffect, useState } from "react";
-import { toAppError } from "../services/api/errors";
-import { getSessionLiveStatus } from "../services/api/sessionService";
-import type { AppError } from "../types/api";
-import type { SessionLiveStatus } from "../types/session";
-
-type UseSessionLiveOptions = {
-  enabled?: boolean;
-  pollIntervalMs?: number;
-};
-
-export type UseSessionLiveResult = {
-  live: SessionLiveStatus | null;
-  isLoading: boolean;
-  error: AppError | null;
-  refresh: () => Promise<void>;
-};
-
-const liveCache = new Map<string, SessionLiveStatus>();
-
-export function useSessionLive(
-  sessionId: string | null | undefined,
-  options: UseSessionLiveOptions = {},
-): UseSessionLiveResult {
-  const enabled = options.enabled ?? true;
-  const pollIntervalMs = options.pollIntervalMs ?? 5000;
-  const [live, setLive] = useState<SessionLiveStatus | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<AppError | null>(null);
-
-  const refresh = useCallback(async () => {
-    if (!sessionId || !enabled) {
-      setIsLoading(false);
-      return;
-    }
-
-    const controller = new AbortController();
-
-    setError(null);
-    setIsLoading(true);
-
-    try {
-      const cached = liveCache.get(sessionId);
-      if (cached) {
-        setLive(cached);
-      }
-
-      const response = await getSessionLiveStatus(sessionId, {
-        signal: controller.signal,
-      });
-      liveCache.set(sessionId, response);
-      setLive(response);
-    } catch (err) {
-      setError(toAppError(err));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [enabled, sessionId]);
-
-  useEffect(() => {
-    if (!sessionId || !enabled) {
-      return;
-    }
-
-    let mounted = true;
-    const controller = new AbortController();
-
-    const run = async () => {
-      setError(null);
-      setIsLoading(true);
-
-      try {
-        const response = await getSessionLiveStatus(sessionId, {
-          signal: controller.signal,
-        });
-        if (!mounted) {
-          return;
-        }
-        liveCache.set(sessionId, response);
-        setLive(response);
-      } catch (err) {
-        if (!mounted) {
-          return;
-        }
-        setError(toAppError(err));
-      } finally {
-        if (mounted) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    void run();
-    const interval = setInterval(() => {
-      void run();
-    }, pollIntervalMs);
-
-    return () => {
-      mounted = false;
-      clearInterval(interval);
-      controller.abort();
-    };
-  }, [enabled, pollIntervalMs, sessionId]);
-
-  return {
-    live,
-    isLoading,
-    error,
-    refresh,
-  };
+/* eslint-disable react-hooks/set-state-in-effect -- These effects subscribe to asynchronous API work and publish loading/request state. */
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {getSessionLiveStatus} from '../services/api/sessionService';
+import {toAppError} from '../services/api/errors';
+import type {SessionLiveStatus} from '../types/session';
+import type {AppError} from '../types/api';
+export function useSessionLive(sessionId: string | null | undefined, options: {enabled?:boolean;pollIntervalMs?:number} = {}) {
+  const enabled=options.enabled ?? true, interval=options.pollIntervalMs ?? 5000;
+  const [live,setLive]=useState<SessionLiveStatus | null>(null);
+  const [isLoading,setLoading]=useState(false);
+  const [error,setError]=useState<AppError | null>(null);
+  const request=useRef<AbortController | null>(null);
+  const refresh=useCallback(async()=>{
+    if(!sessionId || !enabled || request.current)return;
+    const controller=new AbortController();request.current=controller;setLoading(true);setError(null);
+    try {const data=await getSessionLiveStatus(sessionId,{signal:controller.signal});if(!controller.signal.aborted)setLive(data);}
+    catch(err){if(!controller.signal.aborted)setError(toAppError(err));}
+    finally{if(request.current===controller){request.current=null;setLoading(false);}}
+  },[sessionId,enabled]);
+  useEffect(()=>{
+    setLive(null);setLoading(false);setError(null);
+    if(!enabled || !sessionId)return;
+    void refresh();const timer=setInterval(()=>void refresh(),interval);
+    return()=>{clearInterval(timer);request.current?.abort();request.current=null;};
+  },[enabled,sessionId,interval,refresh]);
+  return {live,isLoading,error,refresh};
 }

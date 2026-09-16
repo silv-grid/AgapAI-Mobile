@@ -84,7 +84,7 @@ export function AdvancedAnalysisInputScreen() {
           description="Open this flow from a session detail screen to generate advanced analysis."
           actionLabel="Go to History"
           onAction={() =>
-            navigation.navigate("MainTabs", { screen: "SessionHistory" })
+            navigation.popTo("MainTabs", { screen: "SessionHistory" })
           }
         />
       </ScreenContainer>
@@ -259,6 +259,8 @@ export function AdvancedAnalysisInputScreen() {
         </View>
         <View className="mt-3 rounded-xl border border-[#2B4267] bg-[#0F2348] p-1">
           <TextInput
+            accessibilityLabel="Optional analysis notes"
+            maxLength={1000}
             value={values.notes}
             onChangeText={(notes) =>
               setValues((current) => ({
@@ -277,7 +279,7 @@ export function AdvancedAnalysisInputScreen() {
       </AgapCard>
 
       <Text className="mb-4 px-1 text-center text-[11px] leading-5 text-[#7892BC]">
-        All data is encrypted and used solely for personalized analysis.
+        Your notes are sent to your configured backend. If its optional AI provider is enabled, selected context is also sent to that provider.
       </Text>
 
       <AgapButton

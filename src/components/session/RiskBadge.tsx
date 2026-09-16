@@ -19,7 +19,7 @@ export function RiskBadge({ level }: RiskBadgeProps) {
       <Text
         className={`text-[11px] font-semibold uppercase tracking-[1px] ${style.text}`}
       >
-        {normalized} risk
+        Telemetry: {normalized}
       </Text>
     </View>
   );

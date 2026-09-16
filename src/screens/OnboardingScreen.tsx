@@ -27,7 +27,7 @@ const steps: StepItem[] = [
     id: "session",
     title: "Capture First Session",
     detail:
-      "Record one full night so AgapAI can establish your baseline pattern.",
+      "Use the backend synthetic demo or a connected sensor to create a first recording.",
   },
   {
     id: "review",
@@ -38,7 +38,7 @@ const steps: StepItem[] = [
   {
     id: "coach",
     title: "Follow Coach Plan",
-    detail: "Apply one recommendation tonight and compare your next score.",
+    detail: "Review the source and limits of each suggestion. This prototype does not diagnose sleep conditions.",
   },
 ];
 
@@ -65,7 +65,7 @@ export function OnboardingScreen() {
         showBack
         onBackPress={() => navigation.goBack()}
         title="Getting Started"
-        subtitle="A quick setup flow for first-week success"
+        subtitle="Connect your backend and explore a recording"
         rightLabel={`${completion}%`}
       />
 
@@ -79,7 +79,7 @@ export function OnboardingScreen() {
         <View className="mt-3 h-2 overflow-hidden rounded-full bg-[#213B67]">
           <View
             className="h-2 rounded-full bg-[#7EA3D9]"
-            style={{ width: `${Math.max(4, completion)}%` }}
+            style={{ width: `${completion}%` }}
           />
         </View>
       </AgapCard>
@@ -117,13 +117,13 @@ export function OnboardingScreen() {
         <AgapButton
           title="Open Session History"
           onPress={() =>
-            navigation.navigate("MainTabs", { screen: "SessionHistory" })
+            navigation.popTo("MainTabs", { screen: "SessionHistory" })
           }
         />
         <AgapButton
           title="Go To Coach"
           variant="secondary"
-          onPress={() => navigation.navigate("MainTabs", { screen: "Coach" })}
+          onPress={() => navigation.popTo("MainTabs", { screen: "Coach" })}
         />
       </View>
     </ScreenContainer>

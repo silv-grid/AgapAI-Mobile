@@ -1,3 +1,4 @@
+import {setApiConnection} from "../services/api/client";
 import {
   createElement,
   createContext,
@@ -14,9 +15,11 @@ export type AppStoreState = {
   selectedSessionId: string | null;
   sessionDeviceFilter: string;
   appMode: AppMode;
+  connectionVersion: number;
 };
 
 export type AppStoreActions = {
+  connect: (url: string, token: string) => void;
   setSelectedSessionId: (sessionId: string | null) => void;
   setSessionDeviceFilter: (deviceId: string) => void;
 };
@@ -33,6 +36,13 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
     null,
   );
   const [sessionDeviceFilter, setSessionDeviceFilterState] = useState("");
+  const [connectionVersion, setConnectionVersion] = useState(0);
+  const connect = useCallback((url: string, token: string) => {
+    setApiConnection(url, token);
+    setSelectedSessionIdState(null);
+    setSessionDeviceFilterState("");
+    setConnectionVersion(value => value + 1);
+  }, []);
 
   const setSelectedSessionId = useCallback((sessionId: string | null) => {
     setSelectedSessionIdState(sessionId);
@@ -47,10 +57,11 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
       selectedSessionId,
       sessionDeviceFilter,
       appMode: initialAppMode,
+      connectionVersion, connect,
       setSelectedSessionId,
       setSessionDeviceFilter,
     }),
-    [selectedSessionId, sessionDeviceFilter, setSelectedSessionId, setSessionDeviceFilter],
+    [selectedSessionId, sessionDeviceFilter, setSelectedSessionId, setSessionDeviceFilter, connectionVersion, connect],
   );
 
   const ContextProvider = AppStoreContext.Provider;

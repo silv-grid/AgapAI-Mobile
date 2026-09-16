@@ -44,3 +44,6 @@ Thumbs.db
 *.key
 *.mobileprovision
 *.orig.*
+
+# Local exported native bundles
+dist-native/

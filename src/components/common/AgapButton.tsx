@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import {useReducedMotion} from "../../hooks/useReducedMotion";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -22,11 +23,13 @@ export function AgapButton({
   disabled = false,
   isLoading = false,
 }: AgapButtonProps) {
+  const reduced = useReducedMotion();
   const isPrimary = variant === "primary";
   const isDisabled = disabled || isLoading;
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
 
   const animateTo = (toValue: number) => {
+    if (reduced) {scale.setValue(1);return;}
     Animated.spring(scale, {
       toValue,
       friction: 7,
@@ -50,6 +53,7 @@ export function AgapButton({
         onPressOut={() => animateTo(1)}
         className={buttonClassName}
         accessibilityRole="button"
+        accessibilityState={{disabled:isDisabled,busy:isLoading}}
         accessibilityLabel={title}
         style={{ minHeight: 52 }}
       >

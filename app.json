@@ -7,7 +7,6 @@
     "icon": "./assets/images/appstore.png",
     "scheme": "agapaimobile",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "ios": {
       "icon": "./assets/images/appstore.png",
       "supportsTablet": true
@@ -18,7 +17,6 @@
         "foregroundImage": "./assets/images/playstore.png",
         "monochromeImage": "./assets/images/playstore.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.agersando.agapaimobile"
     },

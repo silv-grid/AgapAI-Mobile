@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect -- These effects subscribe to asynchronous API work and publish loading/request state. */
 import { useCallback, useEffect, useState } from "react";
 import { toAppError } from "../services/api/errors";
 import {
@@ -24,6 +25,8 @@ export function useServiceStatus(): UseServiceStatusResult {
   const refresh = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setHealth(null);
+    setRootInfo(null);
 
     try {
       const [rootResult, healthResult] = await Promise.allSettled([
@@ -40,10 +43,10 @@ export function useServiceStatus(): UseServiceStatusResult {
       }
 
       if (
-        rootResult.status === "rejected" &&
+        rootResult.status === "rejected" ||
         healthResult.status === "rejected"
       ) {
-        setError(toAppError(rootResult.reason));
+        setError(toAppError(healthResult.status === "rejected" ? healthResult.reason : rootResult.status === "rejected" ? rootResult.reason : null));
       }
     } finally {
       setIsLoading(false);

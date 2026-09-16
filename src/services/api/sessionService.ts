@@ -275,9 +275,11 @@ export async function getSessionSamples(
 
 export async function getSessions(
   query: SessionListQuery,
+  options: RequestOptions = {},
 ): Promise<SessionsResponse> {
   const response = await withGetRetry(() =>
     apiClient.get<SessionsResponse>(apiEndpoints.sessions, {
+      signal: options.signal,
       params: {
         limit: query.limit,
         skip: query.skip,

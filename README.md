@@ -1,96 +1,92 @@
-# AgapAI Mobile Frontend Scaffold
+﻿# AgapAI Mobile
 
-Initial production-style React Native scaffold for AgapAI, a device-first sleep coach. This repository is intentionally configured with **structure and UI placeholders only** (no business logic, no live API calls, no auth flow).
+A companion app for exploring recordings from the AgapAI sensor project. It connects an Expo/React Native interface to the separate FastAPI backend: recorded measurements, session history, live counters, contextual explanations and follow-up questions are kept in one place.
 
-## Stack
+The project was built to make bedside telemetry easier to inspect beyond the device display. It is a software prototype, not a sleep-stage monitor or diagnostic tool. Sound amplitude and device thresholds do not establish snoring severity or a medical risk level.
 
-- Expo + React Native + TypeScript
-- React Navigation (stack + bottom tabs)
-- NativeWind (Tailwind-style utilities for React Native)
-- Axios (prepared API client scaffold)
+![AgapAI dashboard with synthetic local recordings](docs/images/home.png)
 
-## Product Context Alignment
+## What you can do
 
-AgapAI mobile is a read-only extension of the ESP32 hardware system and backend pipeline.
+- Browse all recordings, or filter history by a device ID.
+- Open a session's summary, live counters, paged samples and recorded explanations.
+- Compare available breathing and sound measurements without turning missing values into zeros.
+- Add optional context for an advanced analysis, then inspect the result.
+- Ask follow-up questions using the selected recording and return to stored conversation history.
+- Connect to your own backend from Profile. Access tokens stay in memory and are never bundled into the app.
 
-- Sensor ecosystem: HLK-LD2410 (or alternative breathing sensor), INMP441, DHT22
-- Backend role: ingest session sensor data, persist in MongoDB, return recommendations and advanced analysis
-- Mobile role: view sessions, analytics, recommendations, advanced tailored analysis, and insight chat UI
+The mobile app reads recordings; your hardware or the backend's synthetic demo creates them. It does not record microphone audio or control your ESP32.
 
-## Implemented Scaffold Flow
+## Run locally
 
-1. Home Dashboard
-2. Session History
-3. Session Details
-4. Advanced Analysis Input
-5. Advanced Analysis Loading
-6. Insight Chat
+Use Node.js 22.13 or newer and npm.
 
-All screens currently contain static placeholder content only.
-
-## Folder Architecture
-
-```text
-src/
-   assets/
-      icons/
-      logos/
-      ui/
-   components/
-      charts/
-      common/
-      insight/
-      loading/
-      session/
-   hooks/
-   navigation/
-   screens/
-   services/
-      api/
-   store/
-   theme/
-   types/
-   utils/
+```sh
+npm ci
 ```
 
-## Environment Setup
+Copy the example configuration:
 
-Create and edit local environment values:
-
-```bash
-cp .env.example .env
+```powershell
+Copy-Item .env.example .env
 ```
 
-Example variables:
+On macOS/Linux, use `cp .env.example .env`.
 
-- `EXPO_PUBLIC_API_BASE_URL`
-- `EXPO_PUBLIC_APP_MODE`
-- `EXPO_PUBLIC_CHAT_ENDPOINT`
-- `EXPO_PUBLIC_ADVANCED_ANALYSIS_ENDPOINT`
+Start your own copy of **AgapAI-Backend** using its README. That repository includes a MongoDB replica-set setup and a synthetic recording command, so you can explore this app without sensors or an AI key. Its default address is **http://127.0.0.1:10000**.
 
-## Start Development
+For the browser preview, include `http://localhost:8081` and `http://127.0.0.1:8081` in the backend's `CORS_ORIGINS`, then start the app:
 
-1. Install dependencies
-
-```bash
-npm install
+```sh
+npm run web
 ```
 
-2. Run the app
+Open the address printed by Expo. If your backend uses another address or requires `API_TOKEN`, open **Profile**, enter the backend URL and token, then choose **Connect to backend**. An incorrect token displays an access error; no alternate hosted service is contacted.
 
-```bash
-npm run start
+The address from `.env` is the starting default. A connection entered in Profile lasts until the app closes. Reconnecting clears the selected session and loaded views to avoid mixing records from different servers. Never put a secret in an `EXPO_PUBLIC_` variable: those values are part of the client bundle.
+
+### Phone or emulator
+
+```sh
+npm start
 ```
 
-3. Validate typing/lint
+Use a compatible Expo client or a development build for the SDK version in `package.json`. The browser preview is the quickest way to try the project without native tooling.
 
-```bash
-npm run typecheck
-npm run lint
-```
+- iOS simulator: your computer's loopback address usually works.
+- Android emulator: use `http://10.0.2.2:10000` for a backend on the host computer.
+- Physical phone: use your computer's reachable LAN address. Configure the backend host, access token and firewall for your trusted local network. The phone's `localhost` is the phone itself.
+- Remote backend: use HTTPS. Plain HTTP is accepted only for local development addresses.
 
-## Notes
+## Explore a recording
 
-- No authentication or authorization is implemented.
-- No device control flow is included.
-- Data hooks/store/services are placeholders for future implementation.
+![Session history](docs/images/history.png)
+
+1. Run the backend's `python -m scripts.demo` command, or collect a real device session.
+2. Refresh **Home**. The example recording uses the device ID `synthetic-demo`.
+3. Open **History**. Leave the device filter blank to see all devices, or enter an exact device ID. The time filter applies to loaded records; load more to inspect older pages.
+4. Select a recording to open **Overview**, **Live**, **Samples** or **Insights**. Ended recordings do not keep polling live counters.
+5. Under **Samples**, the 120/500/1200 controls select how many loaded samples to plot. They do not represent days or weeks.
+6. Open **Advanced Analysis** to add context, or **Open Insight Chat** to ask about the selected recording.
+
+![A recording's measurements and summary](docs/images/session.png)
+
+Charts keep missing measurements as gaps. Values are device estimates or raw units as labeled. The dashboard can show only the daily aggregates returned by the backend; selecting a month does not create missing historical data.
+
+## Explanations and privacy
+
+The backend can answer with local rules when optional AI is disabled. When you enable an external AI provider on the backend, selected recording context and notes may be sent there and incur charges. The app distinguishes a local-rule answer from a provider-generated answer.
+
+Questions are stored with the selected session on your configured backend. **Clear view** empties the current chat display; it does not delete that server history. The connection token is retained only in app memory. No backend token is saved in the repository or browser storage.
+
+![Questions grounded in a synthetic recording](docs/images/insights.png)
+
+The backend currently uses a shared trusted-client token, not individual user accounts. Use this app with your own backend and recordings. Profile is a connection/settings page, not an identity or account-management system.
+
+## How it is built
+
+Expo and React Native share the interface across Android, iOS and web. React Navigation manages the five main tabs and recording-detail flows. NativeWind provides the existing navy visual theme, and React Native SVG renders measurement charts.
+
+`src/screens` contains the user flows, `src/components` contains shared controls and charts, and `src/services/api` translates the backend's responses into typed app values. Request hooks manage loading, cancellation and pagination. Switching filters invalidates older requests so a slow response cannot replace a newer selection.
+
+To adapt the project, start with the API configuration and the types in `src/types`. Keep measured values, absent data and generated text separate. The existing logo and visual identity are retained; motion responds to presses and navigation and respects reduced-motion preferences.

@@ -39,7 +39,7 @@ function toDisplayValue(
   suffix = "",
   digits = 1,
 ): string {
-  if (typeof value !== "number" || Number.isNaN(value)) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
     return "Unavailable";
   }
   return `${value.toFixed(digits)}${suffix}`;
@@ -56,7 +56,7 @@ export function SessionDetailScreen() {
   const [sampleRange, setSampleRange] = useState<ChartRange>("week");
 
   const isActiveSession =
-    session?.status !== "ended" && session?.status !== "completed";
+    Boolean(session) && session?.status !== "ended" && session?.status !== "completed";
 
   const {
     live,
@@ -156,7 +156,7 @@ export function SessionDetailScreen() {
           description="This session could not be found. It may not have been generated yet."
           actionLabel="Back to History"
           onAction={() =>
-            navigation.navigate("MainTabs", { screen: "SessionHistory" })
+            navigation.popTo("MainTabs", { screen: "SessionHistory" })
           }
         />
       ) : null}
@@ -361,7 +361,7 @@ export function SessionDetailScreen() {
                       Sample Window
                     </Text>
                     <View className="mt-3 self-start">
-                      <RangeSelector value={sampleRange} onChange={setSampleRange} />
+                      <RangeSelector labels={{day:"120",week:"500",month:"1200"}} value={sampleRange} onChange={setSampleRange} />
                     </View>
                   </AgapCard>
 
@@ -485,7 +485,7 @@ export function SessionDetailScreen() {
                   variant="secondary"
                   onPress={() => {
                     setSelectedSessionId(session.sessionId);
-                    navigation.navigate("MainTabs", { screen: "InsightChat" });
+                    navigation.popTo("MainTabs", { screen: "InsightChat" });
                   }}
                 />
               </View>

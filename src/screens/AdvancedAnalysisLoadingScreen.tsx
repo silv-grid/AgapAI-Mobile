@@ -49,14 +49,14 @@ export function AdvancedAnalysisLoadingScreen() {
 
   if (!sessionId || !payload) {
     return (
-      <ScreenContainer>
+      <ScreenContainer scrollable>
         <AgapHeader title="AgapAI" subtitle="Processing advanced analysis" />
         <EmptyState
           title="Analysis request missing"
           description="This screen needs a session and analysis payload. Start from the session detail page."
           actionLabel="Back to History"
           onAction={() =>
-            navigation.navigate("MainTabs", { screen: "SessionHistory" })
+            navigation.popTo("MainTabs", { screen: "SessionHistory" })
           }
         />
       </ScreenContainer>
@@ -64,18 +64,18 @@ export function AdvancedAnalysisLoadingScreen() {
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer scrollable>
       <AgapHeader title="AgapAI" subtitle="Processing advanced analysis" />
 
       <View className="flex-1 items-center justify-center">
         <View className="h-44 w-44 items-center justify-center rounded-full border border-[#2C446B] bg-[#0E2348]">
-          <ActivityIndicator color="#4A8CFF" size="large" />
+          {isSubmitting ? <ActivityIndicator color="#4A8CFF" size="large" /> : <Text className="text-lg text-[#D8E7FF]">{isComplete ? "Ready" : "Not completed"}</Text>}
         </View>
 
         <Text className="mt-10 text-3xl font-semibold text-[#F2F7FF]">
           {isComplete
             ? "Advanced Analysis Ready"
-            : "Performing Advanced AI Analysis..."}
+            : "Preparing session analysis..."}
         </Text>
         <Text className="mt-3 text-center text-sm text-[#A3BADB]">
           {isComplete
@@ -110,7 +110,7 @@ export function AdvancedAnalysisLoadingScreen() {
             <AgapButton
               title="View Session Results"
               onPress={() =>
-                navigation.replace("SessionDetail", {
+                navigation.popTo("SessionDetail", {
                   sessionId,
                 })
               }
@@ -119,7 +119,7 @@ export function AdvancedAnalysisLoadingScreen() {
               title="Open Insight Chat"
               variant="secondary"
               onPress={() =>
-                navigation.navigate("MainTabs", { screen: "InsightChat" })
+                navigation.popTo("MainTabs", { screen: "InsightChat" })
               }
             />
           </View>

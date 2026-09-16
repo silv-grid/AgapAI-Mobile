@@ -1,240 +1,57 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { getDashboard } from "../services/api/dashboardService";
-import { toAppError } from "../services/api/errors";
-import {
-  getDeviceSessions,
-  getSessionById,
-  requestInsightChat,
-} from "../services/api/sessionService";
-import { useAppStore } from "../store/appStore";
-import type { AppError } from "../types/api";
-import type { InsightMessage, InsightPromptSuggestion } from "../types/chat";
-
-function createId() {
-  return `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
-}
-
-const defaultSuggestions: InsightPromptSuggestion[] = [
-  {
-    id: "analyze-last-night",
-    label: "Analyze last night",
-    prompt: "Analyze my last night and tell me one key improvement.",
-  },
-  {
-    id: "reduce-snoring",
-    label: "Reduce snoring",
-    prompt: "What is one practical step to reduce snoring tonight?",
-  },
-  {
-    id: "deep-sleep",
-    label: "Deep sleep tips",
-    prompt: "Give me tips to improve deep sleep consistency this week.",
-  },
+/* eslint-disable react-hooks/set-state-in-effect -- These effects subscribe to asynchronous API work and publish loading/request state. */
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {getDashboard} from '../services/api/dashboardService';
+import {getSessionById, requestInsightChat} from '../services/api/sessionService';
+import {toAppError} from '../services/api/errors';
+import {useAppStore} from '../store/appStore';
+import type {AppError} from '../types/api';
+import type {InsightMessage, InsightPromptSuggestion} from '../types/chat';
+const suggestions: InsightPromptSuggestion[] = [
+  {id:'summary',label:'Summarize recording',prompt:'Summarize the available measurements in this recording.'},
+  {id:'missing',label:'What is missing?',prompt:'Which measurements are missing and what can this recording not tell me?'},
+  {id:'source',label:'Explain the source',prompt:'Explain which parts of this answer come from recorded data.'},
 ];
-
-export type UseInsightsResult = {
-  messages: InsightMessage[];
-  isStreaming: boolean;
-  isLoadingContext: boolean;
-  error: AppError | null;
-  selectedSessionId: string | null;
-  selectedDeviceId: string | null;
-  suggestions: InsightPromptSuggestion[];
-  sendMessage: (text: string) => Promise<void>;
-  resetChat: () => void;
-  reloadContext: () => Promise<void>;
-};
-
-export function useInsights(): UseInsightsResult {
-  const { selectedSessionId: selectedSessionFromStore } = useAppStore();
-  const [messages, setMessages] = useState<InsightMessage[]>([]);
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
-    null,
-  );
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
-  const [isLoadingContext, setIsLoadingContext] = useState(true);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [error, setError] = useState<AppError | null>(null);
-
-  const hydrateStoredInsightHistory = useCallback(async (sessionId: string) => {
-    try {
-      const fullSession = await getSessionById(sessionId);
-      const history = fullSession.insight_history ?? [];
-
-      const hydratedMessages: InsightMessage[] = history.flatMap((entry) => {
-        const createdAt = entry.generated_at ?? new Date().toISOString();
-        const userMessage: InsightMessage = {
-          id: createId(),
-          role: "user",
-          content: entry.question,
-          createdAt,
-        };
-
-        const assistantMessage: InsightMessage = {
-          id: createId(),
-          role: "assistant",
-          content: entry.answer,
-          createdAt,
-          sourceSessionId: entry.context?.session_id ?? undefined,
-          sections: [
-            {
-              title: "Context",
-              items: [
-                `Mode: ${entry.context?.mode ?? "unknown"}`,
-                `Type: coaching insight`,
-                `AI used: ${entry.ai_used ? "yes" : "no"}`,
-                `Grounded: ${entry.grounded ? "yes" : "no"}`,
-              ],
-            },
-          ],
-        };
-
-        return [userMessage, assistantMessage];
-      });
-
-      setMessages(hydratedMessages);
-    } catch {
-      // Not blocking: if full session lookup fails, continue with empty history.
-      setMessages([]);
-    }
-  }, []);
-
+const id = () => `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+export function useInsights() {
+  const {selectedSessionId: selectedFromStore} = useAppStore();
+  const [messages,setMessages] = useState<InsightMessage[]>([]);
+  const [selectedSessionId,setSessionId] = useState<string | null>(null);
+  const [selectedDeviceId,setDeviceId] = useState<string | null>(null);
+  const [isLoadingContext,setLoading] = useState(true);
+  const [isStreaming,setStreaming] = useState(false);
+  const [error,setError] = useState<AppError | null>(null);
+  const generation = useRef(0);
+  const busy = useRef(false);
   const reloadContext = useCallback(async () => {
-    setIsLoadingContext(true);
-    setError(null);
-
+    const revision = ++generation.current; busy.current = false; setStreaming(false);
+    setLoading(true); setError(null); setMessages([]); setSessionId(null); setDeviceId(null);
     try {
-      const dashboard = await getDashboard();
-      const firstDeviceId = dashboard.latest_highlights[0]?.device_id ?? null;
-      const latestSessionId =
-        dashboard.latest_highlights[0]?.session_id ?? null;
-      setSelectedDeviceId(firstDeviceId);
-
-      const resolvedSessionId =
-        selectedSessionFromStore ?? latestSessionId ?? null;
-
-      if (selectedSessionFromStore) {
-        setSelectedSessionId(selectedSessionFromStore);
-        await hydrateStoredInsightHistory(selectedSessionFromStore);
-      } else if (firstDeviceId) {
-        const sessions = await getDeviceSessions(firstDeviceId, {
-          limit: 1,
-          skip: 0,
-        });
-        const firstSessionId =
-          sessions.sessions[0]?.sessionId ?? resolvedSessionId;
-        setSelectedSessionId(firstSessionId ?? null);
-
-        if (firstSessionId) {
-          await hydrateStoredInsightHistory(firstSessionId);
-        } else {
-          setMessages([]);
-        }
-      } else {
-        setSelectedSessionId(resolvedSessionId);
-        if (resolvedSessionId) {
-          await hydrateStoredInsightHistory(resolvedSessionId);
-        } else {
-          setMessages([]);
-        }
-      }
-    } catch (err) {
-      setError(toAppError(err));
-      setMessages([]);
-    } finally {
-      setIsLoadingContext(false);
-    }
-  }, [hydrateStoredInsightHistory, selectedSessionFromStore]);
-
-  useEffect(() => {
-    void reloadContext();
-  }, [reloadContext]);
-
-  const sendMessage = useCallback(
-    async (text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed || isStreaming) {
-        return;
-      }
-
-      const userMessage: InsightMessage = {
-        id: createId(),
-        role: "user",
-        content: trimmed,
-        createdAt: new Date().toISOString(),
-      };
-
-      setMessages((current) => [...current, userMessage]);
-      setError(null);
-
-      setIsStreaming(true);
-
-      try {
-        const response = await requestInsightChat({
-          question: trimmed,
-          session_id: selectedSessionId,
-          device_id: selectedDeviceId,
-          store_conversation: true,
-        });
-
-        const assistantMessage: InsightMessage = {
-          id: createId(),
-          role: "assistant",
-          content: response.answer,
-          createdAt: new Date().toISOString(),
-          sourceSessionId:
-            response.context.session_id ?? selectedSessionId ?? undefined,
-          sections: [
-            {
-              title: "Context",
-              items: [
-                `Mode: ${response.context.mode ?? "unknown"}`,
-                `Type: coaching insight`,
-                `AI used: ${response.ai_used ? "yes" : "no"}`,
-                `Grounded: ${response.grounded ? "yes" : "no"}`,
-              ],
-            },
-          ],
-        };
-
-        setMessages((current) => [...current, assistantMessage]);
-      } catch (err) {
-        const appError = toAppError(err);
-        setError(appError);
-        setMessages((current) => [
-          ...current,
-          {
-            id: createId(),
-            role: "assistant",
-            content: appError.message,
-            createdAt: new Date().toISOString(),
-            isError: true,
-          },
-        ]);
-      } finally {
-        setIsStreaming(false);
-      }
-    },
-    [isStreaming, selectedDeviceId, selectedSessionId],
-  );
-
-  const resetChat = useCallback(() => {
-    setMessages([]);
-    setError(null);
-  }, []);
-
-  const suggestions = useMemo(() => defaultSuggestions, []);
-
-  return {
-    messages,
-    isStreaming,
-    isLoadingContext,
-    error,
-    selectedSessionId,
-    selectedDeviceId,
-    suggestions,
-    sendMessage,
-    resetChat,
-    reloadContext,
-  };
+      const sessionId = selectedFromStore ?? (await getDashboard()).latest_highlights[0]?.session_id ?? null;
+      const session = sessionId ? await getSessionById(sessionId) : null;
+      if (revision !== generation.current) return;
+      setSessionId(sessionId);setDeviceId(session?.device_id ?? null);
+      setMessages((session?.insight_history ?? []).flatMap(entry => [
+        {id:id(),role:'user',content:entry.question,createdAt:entry.generated_at ?? new Date().toISOString()},
+        {id:id(),role:'assistant',content:entry.answer,createdAt:entry.generated_at ?? new Date().toISOString(),sourceSessionId:sessionId ?? undefined},
+      ]));
+    } catch(err) {if (revision === generation.current) setError(toAppError(err));}
+    finally {if (revision === generation.current) setLoading(false);}
+  },[selectedFromStore]);
+  const invalidate = useCallback(() => {generation.current++;},[]);
+  useEffect(() => {void reloadContext();return invalidate;},[reloadContext,invalidate]);
+  const sendMessage = useCallback(async (text: string) => {
+    const trimmed = text.trim();
+    if (busy.current || isLoadingContext) return;
+    if (trimmed.length < 3 || trimmed.length > 1200) {setError({message:'Use 3 to 1200 characters for your question.'});return;}
+    const revision = generation.current;busy.current = true;setStreaming(true);setError(null);
+    setMessages(current=>[...current,{id:id(),role:'user',content:trimmed,createdAt:new Date().toISOString()}]);
+    try {
+      const result = await requestInsightChat({question:trimmed,session_id:selectedSessionId,device_id:selectedDeviceId,store_conversation:true});
+      if (revision !== generation.current) return;
+      setMessages(current=>[...current,{id:id(),role:'assistant',content:result.answer,createdAt:new Date().toISOString(),sourceSessionId:result.context.session_id ?? undefined,sections:[{title:'Answer source',items:[result.ai_used ? 'Generated by the configured AI provider' : 'Local backend rules; no AI provider used',result.grounded ? 'Uses available recording context' : 'General response; recording evidence is limited']}]}]);
+    } catch(err) {if (revision === generation.current) setError(toAppError(err));}
+    finally {if (revision === generation.current) {busy.current=false;setStreaming(false);}}
+  },[isLoadingContext,selectedSessionId,selectedDeviceId]);
+  const resetChat = useCallback(()=>{generation.current++;busy.current=false;setStreaming(false);setMessages([]);setError(null);},[]);
+  return {messages,selectedSessionId,selectedDeviceId,isLoadingContext,isStreaming,error,sendMessage,resetChat,reloadContext,suggestions};
 }
