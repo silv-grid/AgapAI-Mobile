@@ -49,3 +49,7 @@ The backend uses a shared trusted-client token. This app does not add multi-user
 Date filters apply to loaded history pages, and sample selectors apply to loaded sample rows. Dashboard aggregates are limited by the backend's available daily window. These are explicit scope limits, not simulated data-fill features.
 
 Before any release, configure the intended API address, TLS, backend authentication/CORS, application identifiers and platform signing. Keep all tokens out of public Expo variables and the client bundle. No release or deployment is performed by these checks.
+
+## Empty streaming summaries
+
+The companion types accept null amplitude/noise metrics for zero-sample recordings and the optional echoed start request ID. The existing finite-value formatter renders these as unavailable rather than zero. This aligns the client with the backend optional-sensor contract without changing the original visual design.
