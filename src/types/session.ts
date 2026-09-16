@@ -8,12 +8,14 @@ export type SessionStatus =
   | string;
 
 export type SessionStartRequest = {
+  request_id?: string;
   device_id: string;
   firmware_version?: string;
   metadata?: Record<string, unknown>;
 };
 
 export type SessionStartResponse = {
+  request_id?: string | null;
   session_id: string;
   device_id: string;
   status: "started" | SessionStatus;
@@ -48,11 +50,11 @@ export type SessionChunkResponse = {
 
 export type SessionEndSummaryPayload = {
   sample_count: number;
-  average_amplitude: number;
-  rms_amplitude: number;
-  peak_intensity: number;
+  average_amplitude: number | null;
+  rms_amplitude: number | null;
+  peak_intensity: number | null;
   snore_event_count: number;
-  snore_score: number;
+  snore_score: number | null;
   average_breathing_rate: number | null;
   average_temperature: number | null;
   average_humidity: number | null;
@@ -79,14 +81,14 @@ export type PreAnalysis = {
 };
 
 export type SessionSummaryMetrics = {
-  snore_score?: number;
+  snore_score?: number | null;
   average_breathing_rate?: number | null;
-  average_snore_level?: number;
+  average_snore_level?: number | null;
   average_temperature?: number | null;
   average_humidity?: number | null;
-  average_amplitude?: number;
-  rms_amplitude?: number;
-  peak_intensity?: number;
+  average_amplitude?: number | null;
+  rms_amplitude?: number | null;
+  peak_intensity?: number | null;
   snore_event_count?: number;
   sample_count?: number;
   [key: string]: unknown;
@@ -180,9 +182,9 @@ export type SessionLiveStatusResponse = {
   updated_at: string;
   last_sample_at: string | null;
   sample_count: number;
-  average_amplitude: number;
-  rms_amplitude: number;
-  peak_intensity: number;
+  average_amplitude: number | null;
+  rms_amplitude: number | null;
+  peak_intensity: number | null;
   snore_event_count: number;
   average_breathing_rate: number | null;
   average_temperature: number | null;
@@ -239,9 +241,9 @@ export type SessionLiveStatus = {
   updatedAt: Date;
   lastSampleAt: Date | null;
   sampleCount: number;
-  averageAmplitude: number;
-  rmsAmplitude: number;
-  peakIntensity: number;
+  averageAmplitude: number | null;
+  rmsAmplitude: number | null;
+  peakIntensity: number | null;
   snoreEventCount: number;
   averageBreathingRate: number | null;
   averageTemperature: number | null;
