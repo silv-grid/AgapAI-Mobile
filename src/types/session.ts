@@ -25,11 +25,11 @@ export type SessionChunkSample = {
   mic_raw: number;
   mic_rms: number;
   mic_peak: number;
-  temperature: number;
-  humidity: number;
-  breathing_rate: number;
-  movement_level: number;
-  presence_detected: boolean;
+  temperature: number | null;
+  humidity: number | null;
+  breathing_rate: number | null;
+  movement_level: number | null;
+  presence_detected: boolean | null;
 };
 
 export type SessionChunkRequest = {
@@ -53,9 +53,9 @@ export type SessionEndSummaryPayload = {
   peak_intensity: number;
   snore_event_count: number;
   snore_score: number;
-  average_breathing_rate: number;
-  average_temperature: number;
-  average_humidity: number;
+  average_breathing_rate: number | null;
+  average_temperature: number | null;
+  average_humidity: number | null;
 };
 
 export type SessionEndRequest = {
@@ -80,10 +80,10 @@ export type PreAnalysis = {
 
 export type SessionSummaryMetrics = {
   snore_score?: number;
-  average_breathing_rate?: number;
+  average_breathing_rate?: number | null;
   average_snore_level?: number;
-  average_temperature?: number;
-  average_humidity?: number;
+  average_temperature?: number | null;
+  average_humidity?: number | null;
   average_amplitude?: number;
   rms_amplitude?: number;
   peak_intensity?: number;
@@ -106,11 +106,11 @@ export type SessionEndResponse = {
 export type SensorEvent = {
   event_id: string;
   session_id: string;
-  breathing_rate: number;
+  breathing_rate: number | null;
   snore_level: number;
-  temperature: number;
-  humidity: number;
-  movement_level?: number;
+  temperature: number | null;
+  humidity: number | null;
+  movement_level?: number | null;
   presence_detected?: boolean;
   recorded_at: string;
 };
@@ -184,9 +184,9 @@ export type SessionLiveStatusResponse = {
   rms_amplitude: number;
   peak_intensity: number;
   snore_event_count: number;
-  average_breathing_rate: number;
-  average_temperature: number;
-  average_humidity: number;
+  average_breathing_rate: number | null;
+  average_temperature: number | null;
+  average_humidity: number | null;
 };
 
 export type SessionSampleResponse = {
@@ -194,11 +194,11 @@ export type SessionSampleResponse = {
   mic_raw: number;
   mic_rms: number;
   mic_peak: number;
-  temperature: number;
-  humidity: number;
-  breathing_rate: number;
-  movement_level: number;
-  presence_detected: boolean;
+  temperature: number | null;
+  humidity: number | null;
+  breathing_rate: number | null;
+  movement_level: number | null;
+  presence_detected: boolean | null;
   received_at: string;
   chunk_id: string | null;
 };
@@ -243,9 +243,9 @@ export type SessionLiveStatus = {
   rmsAmplitude: number;
   peakIntensity: number;
   snoreEventCount: number;
-  averageBreathingRate: number;
-  averageTemperature: number;
-  averageHumidity: number;
+  averageBreathingRate: number | null;
+  averageTemperature: number | null;
+  averageHumidity: number | null;
 };
 
 export type SessionSample = {
@@ -253,11 +253,11 @@ export type SessionSample = {
   micRaw: number;
   micRms: number;
   micPeak: number;
-  temperature: number;
-  humidity: number;
-  breathingRate: number;
-  movementLevel: number;
-  presenceDetected: boolean;
+  temperature: number | null;
+  humidity: number | null;
+  breathingRate: number | null;
+  movementLevel: number | null;
+  presenceDetected: boolean | null;
   receivedAt: Date;
   chunkId: string | null;
 };

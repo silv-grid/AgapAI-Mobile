@@ -15,6 +15,7 @@ import { ErrorState } from "../components/common/ErrorState";
 import { LoadingState } from "../components/common/LoadingState";
 import { ScreenContainer } from "../components/common/ScreenContainer";
 import { SummaryTile } from "../components/common/SummaryTile";
+import { displayMeasurement } from "../services/api/connection";
 import { useDashboard } from "../hooks/useDashboard";
 import { useServiceStatus } from "../hooks/useServiceStatus";
 import type { RootStackParamList } from "../navigation/types";
@@ -47,17 +48,17 @@ export function HomeDashboardScreen() {
       return [];
     }
 
-    const windowSize = range === "day" ? 4 : range === "week" ? 7 : 30;
+    const windowSize = range === "day" ? 1 : range === "week" ? 7 : 30;
     return dashboard.trends.slice(-windowSize);
-  }, [dashboard?.trends, range]);
+  }, [dashboard, range]);
 
   const breathingTrendValues = useMemo(
-    () => filteredTrends.map((item) => Number(item.avg_breathing_rate.toFixed(1))),
+    () => filteredTrends.map((item) => item.avg_breathing_rate),
     [filteredTrends],
   );
 
   const snoreTrendValues = useMemo(
-    () => filteredTrends.map((item) => Number(item.avg_snore_level.toFixed(2))),
+    () => filteredTrends.map((item) => item.avg_snore_level),
     [filteredTrends],
   );
 
@@ -78,8 +79,8 @@ export function HomeDashboardScreen() {
         title="AgapAI"
         subtitle={
           rootInfo?.environment
-            ? `Backend: ${rootInfo.environment}`
-            : "Backend-connected session analytics"
+            ? "Recorded sessions and available measurements"
+            : "Your recorded sessions"
         }
         rightLabel={healthLabel}
       />
@@ -109,37 +110,23 @@ export function HomeDashboardScreen() {
 
       {!isLoading && !error && dashboard ? (
         <>
-          <AgapCard>
-            <Text className="text-[11px] uppercase tracking-[1px] text-[#8EA8CF]">
-              Dashboard Totals
-            </Text>
-            <Text className="mt-2 text-3xl font-semibold text-[#F5F8FF]">
-              {dashboard.total_sessions}
-            </Text>
-            <Text className="mt-1 text-xs text-[#9FB5D6]">
-              Total synced sessions
-            </Text>
-          </AgapCard>
-
+          <Text className="mb-2 text-base text-[#B8C8E8]">
+            {dashboard.total_sessions} recorded sessions
+          </Text>
           <View className="mt-4 flex-row gap-3">
             <SummaryTile
               label="Avg Breathing"
-              value={`${dashboard.average_breathing_rate.toFixed(1)} rpm`}
+              value={displayMeasurement(dashboard.average_breathing_rate, 1, " rpm")}
             />
             <SummaryTile
-              label="Avg Snore"
-              value={`${dashboard.average_snore_level.toFixed(2)}`}
+              label="Avg sound level"
+              value={displayMeasurement(dashboard.average_snore_level, 2)}
             />
           </View>
 
-          <AgapCard className="mt-4">
-            <Text className="text-[11px] uppercase tracking-[1px] text-[#8FAAD2]">
-              Trend Window
-            </Text>
-            <View className="mt-3 self-start">
-              <RangeSelector value={range} onChange={setRange} />
-            </View>
-          </AgapCard>
+          <View className="mt-5 mb-1 self-start">
+            <RangeSelector value={range} onChange={setRange} />
+          </View>
 
           <AgapCard className="mt-4">
             <Text className="text-base font-semibold text-[#EDF4FF]">
@@ -175,14 +162,14 @@ export function HomeDashboardScreen() {
             title="Breathing Trend"
             values={breathingTrendValues}
             labels={trendLabels}
-            summary="Average breathing rate trend from dashboard payload."
+            summary="Recorded breathing estimates; missing measurements remain gaps."
           />
 
           <TrendLineChart
-            title="Snore Trend"
+            title="Sound level trend"
             values={snoreTrendValues}
             labels={trendLabels}
-            summary="Average snore level trend from dashboard payload."
+            summary="Microphone amplitude in device units; not a clinical snoring measurement."
           />
 
           <View className="mt-5">

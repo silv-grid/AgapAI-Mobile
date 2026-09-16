@@ -59,7 +59,7 @@ export function CoachScreen() {
     );
   }
 
-  if (!dashboard) {
+  if (!dashboard || !sessionIdForCoach) {
     return (
       <ScreenContainer>
         <AgapHeader

@@ -19,7 +19,7 @@ export function BreathingPatternCard({ pattern }: BreathingPatternCardProps) {
   return (
     <View className="rounded-2xl border border-[#315080] bg-[#122C56] p-4">
       <Text className="text-[11px] uppercase tracking-[1px] text-[#8EA8CF]">
-        Recommended Rhythm
+        Optional pacing guide
       </Text>
       <Text className="mt-2 text-xl font-semibold text-[#F5F8FF]">
         {pattern.label}

@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect -- These effects subscribe to asynchronous API work and publish loading/request state. */
 import { useCallback, useEffect, useState } from "react";
 import { toAppError } from "../services/api/errors";
 import { getDeviceSessions, getSessions } from "../services/api/sessionService";

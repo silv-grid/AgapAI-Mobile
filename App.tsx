@@ -10,18 +10,23 @@ import { ActivityIndicator, View } from "react-native";
 import "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppNavigator } from "./src/navigation/AppNavigator";
-import { AppStoreProvider } from "./src/store/appStore";
+import { AppStoreProvider, useAppStore } from "./src/store/appStore";
 import "./src/theme/global.css";
 
+function ConnectedNavigation() {
+  const {connectionVersion} = useAppStore();
+  return <AppNavigator key={connectionVersion} />;
+}
+
 export default function App() {
-  const [loaded] = useFonts({
+  const [loaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
   });
 
-  if (!loaded) {
+  if (!loaded && !fontError) {
     return (
       <SafeAreaProvider>
         <View className="flex-1 items-center justify-center bg-[#081A3A]">
@@ -35,7 +40,7 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <AppStoreProvider>
-        <AppNavigator />
+        <ConnectedNavigation />
       </AppStoreProvider>
     </SafeAreaProvider>
   );

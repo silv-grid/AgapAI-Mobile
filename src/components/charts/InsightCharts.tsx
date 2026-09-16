@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { AgapCard } from "../common/AgapCard";
@@ -8,9 +8,10 @@ export type ChartRange = "day" | "week" | "month";
 type RangeSelectorProps = {
   value: ChartRange;
   onChange: (value: ChartRange) => void;
+  labels?: Record<ChartRange, string>;
 };
 
-export function RangeSelector({ value, onChange }: RangeSelectorProps) {
+export function RangeSelector({ value, onChange, labels }: RangeSelectorProps) {
   const options: ChartRange[] = ["day", "week", "month"];
 
   return (
@@ -21,7 +22,8 @@ export function RangeSelector({ value, onChange }: RangeSelectorProps) {
           <Pressable
             key={option}
             accessibilityRole="button"
-            accessibilityLabel={`Show ${option} range`}
+            accessibilityLabel={`Show ${labels?.[option] ?? option} range`}
+            accessibilityState={{selected:isActive}}
             onPress={() => onChange(option)}
             className={`rounded-full px-4 py-2 ${
               isActive ? "bg-[#365E9B]" : "bg-transparent"
@@ -32,7 +34,7 @@ export function RangeSelector({ value, onChange }: RangeSelectorProps) {
                 isActive ? "text-[#EAF2FF]" : "text-[#96B0D7]"
               }`}
             >
-              {option}
+              {labels?.[option] ?? option}
             </Text>
           </Pressable>
         );
@@ -43,7 +45,7 @@ export function RangeSelector({ value, onChange }: RangeSelectorProps) {
 
 type TrendLineChartProps = {
   title: string;
-  values: number[];
+  values: (number | null)[];
   labels: string[];
   xValues?: number[];
   summary: string;
@@ -59,15 +61,11 @@ export function TrendLineChart({
   annotation,
 }: TrendLineChartProps) {
   const [activeIndex, setActiveIndex] = useState(values.length - 1);
-  const max = Math.max(...values, 1);
-
-  useEffect(() => {
-    setActiveIndex(values.length > 0 ? values.length - 1 : 0);
-  }, [values]);
+  const max = Math.max(...values.filter((value): value is number => typeof value === "number" && Number.isFinite(value)), 1);
 
   const points = useMemo(() => {
     if (!values.length) {
-      return [] as { x: number; y: number; value: number; label: string }[];
+      return [] as { x: number; y: number; value: number; label: string; index: number }[];
     }
 
     const hasTimeAxis =
@@ -79,26 +77,27 @@ export function TrendLineChart({
     const maxX = hasTimeAxis ? Math.max(...xValues) : 1;
     const xRange = Math.max(maxX - minX, 1);
 
-    return values.map((value, index) => {
+    return values.flatMap((value, index) => {
+      if (typeof value !== "number" || !Number.isFinite(value)) return [];
       const xPosition = hasTimeAxis
         ? ((xValues[index] - minX) / xRange) * 230
         : (index / Math.max(values.length - 1, 1)) * 230;
       const x = 10 + xPosition;
       const y = 90 - (value / max) * 72;
-      return { x, y, value, label: labels[index] ?? `${index + 1}` };
+      return [{ x, y, value, index, label: labels[index] ?? `${index + 1}` }];
     });
   }, [labels, max, values, xValues]);
 
-  const activePoint = points[activeIndex] ?? null;
+  const activePoint = points[activeIndex] ?? points.at(-1) ?? null;
   const linePath = points
-    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+    .map((point, index) => `${index === 0 || point.index !== points[index - 1].index + 1 ? "M" : "L"} ${point.x} ${point.y}`)
     .join(" ");
 
   return (
     <AgapCard className="mt-4">
       <Text className="text-base font-semibold text-[#EEF4FF]">{title}</Text>
       <View className="mt-4 rounded-2xl border border-[#27436E] bg-[#0D1F3F]">
-        <Svg width={250} height={110}>
+        <Svg width="100%" height={110} viewBox="0 0 250 110" accessibilityLabel={title}>
           <Path d="M 8 16 L 242 16" stroke="#294976" strokeWidth={1} />
           <Path d="M 8 92 L 242 92" stroke="#294976" strokeWidth={1} />
           {linePath ? (
@@ -118,6 +117,7 @@ export function TrendLineChart({
           ))}
         </Svg>
       </View>
+      {!points.length ? <Text className="px-3 py-2 text-sm text-[#B8C8E8]">No measurements available</Text> : null}
       {activePoint ? (
         <View className="mt-3 rounded-2xl border border-[#27436E] bg-[#10294F] px-3 py-2">
           <Text className="text-xs font-semibold text-[#CFE1FF]">
@@ -245,8 +245,9 @@ export function SleepStagePieChart({
     1,
   );
 
-  let start = 0;
-  const slices = data.map((item) => {
+
+  const slices = data.map((item, index) => {
+    const start = data.slice(0,index).reduce((sum, previous) => sum + previous.value / total * 360, 0);
     const angle = (item.value / total) * 360;
     const slice = {
       ...item,
@@ -254,7 +255,6 @@ export function SleepStagePieChart({
       end: start + angle,
       percent: Math.round((item.value / total) * 100),
     };
-    start += angle;
     return slice;
   });
 

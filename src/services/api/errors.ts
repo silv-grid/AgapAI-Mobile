@@ -6,6 +6,9 @@ function cleanText(input: string): string {
 }
 
 function getFallbackMessage(statusCode?: number): string {
+  if (statusCode === 401 || statusCode === 403) {
+    return "Access denied. Check the backend token in Profile.";
+  }
   if (statusCode === 404) {
     return "The requested record was not found. It may have been removed or not generated yet.";
   }
@@ -67,7 +70,7 @@ function parseValidationIssues(payload: unknown): string[] {
 
 export function toAppError(error: unknown): AppError {
   if (!isAxiosError(error)) {
-    return { message: "Unexpected app error occurred." };
+    return { message: error instanceof Error ? error.message : "Unexpected app error occurred." };
   }
 
   if (!error.response) {

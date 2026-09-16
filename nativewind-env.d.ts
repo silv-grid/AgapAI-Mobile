@@ -13,3 +13,5 @@ declare namespace NodeJS {
 declare const process: {
   env: NodeJS.ProcessEnv;
 };
+
+declare module "*.css";

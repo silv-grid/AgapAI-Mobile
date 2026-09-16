@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
     ActivityIndicator,
     FlatList,
@@ -27,17 +27,9 @@ type SessionRange = "recent" | "month" | "all";
 
 function formatSessionDate(date: Date): string {
   const now = new Date();
-  const diffDays = Math.floor(
-    (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24),
-  );
-
-  if (diffDays <= 0) {
-    return "Last Night";
-  }
-  if (diffDays === 1) {
-    return "Yesterday";
-  }
-
+  if (date.toDateString() === now.toDateString()) return "Today";
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
   return date.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
@@ -65,16 +57,11 @@ export function SessionHistoryScreen() {
     loadMore,
   } = useSessionHistory({ pageSize: 8, defaultDeviceId: sessionDeviceFilter });
   const [filterInput, setFilterInput] = useState(sessionDeviceFilter);
-  const [sessionRange, setSessionRange] = useState<SessionRange>("recent");
+  const [sessionRange, setSessionRange] = useState<SessionRange>("all");
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDeviceFilter(filterInput);
-      setSessionDeviceFilter(filterInput.trim());
-    }, 350);
-
-    return () => clearTimeout(timer);
-  }, [filterInput, setDeviceFilter, setSessionDeviceFilter]);
+  const changeFilter = (value: string) => {
+    setFilterInput(value); setDeviceFilter(value); setSessionDeviceFilter(value.trim());
+  };
 
   const monthLabel = useMemo(() => {
     if (!sessions.length) {
@@ -112,11 +99,13 @@ export function SessionHistoryScreen() {
     const statusLabel = isSelected
       ? `Selected • ${item.status}`
       : risk
-        ? `${item.status} • Risk ${risk}`
+        ? `${item.status} • Telemetry ${risk}`
         : item.status;
 
     return (
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${sessionTitle}`}
         onPress={() => {
           setSelectedSessionId(item.sessionId);
           navigation.navigate("SessionDetail", { sessionId: item.sessionId });
@@ -136,7 +125,7 @@ export function SessionHistoryScreen() {
   return (
     <ScreenContainer>
       <AgapHeader
-        title="Your Sleep Journey"
+        title="Session history"
         subtitle={`Tracking ${total} synced sessions`}
       />
 
@@ -146,7 +135,7 @@ export function SessionHistoryScreen() {
         </Text>
         <TextInput
           value={filterInput}
-          onChangeText={setFilterInput}
+          onChangeText={changeFilter}
           placeholder="Type a device id"
           placeholderTextColor="#6F87B4"
           autoCapitalize="none"
@@ -197,9 +186,9 @@ export function SessionHistoryScreen() {
       {!isLoading && !error && !visibleSessions.length ? (
         <EmptyState
           title="No sessions available"
-          description="Try a valid device id, then refresh. The list now uses device-scoped sessions for better reliability."
-          actionLabel="Clear Filter"
-          onAction={() => setFilterInput("")}
+          description="No loaded recordings match these filters. Clear the filters or create a recording on your backend."
+          actionLabel="Clear filters"
+          onAction={() => {changeFilter("");setSessionRange("all");}}
         />
       ) : null}
 
