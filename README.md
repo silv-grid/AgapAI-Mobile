@@ -90,3 +90,22 @@ Expo and React Native share the interface across Android, iOS and web. React Nav
 `src/screens` contains the user flows, `src/components` contains shared controls and charts, and `src/services/api` translates the backend's responses into typed app values. Request hooks manage loading, cancellation and pagination. Switching filters invalidates older requests so a slow response cannot replace a newer selection.
 
 To adapt the project, start with the API configuration and the types in `src/types`. Keep measured values, absent data and generated text separate. The existing logo and visual identity are retained; motion responds to presses and navigation and respects reduced-motion preferences.
+
+## Screens
+
+All screenshots use synthetic local recordings, never real patient or household data.
+
+### Start
+| Home | Sample recordings |
+| --- | --- |
+| <img src="docs/images/home.png" width="260" alt="Home dashboard with synthetic recordings"> | <img src="docs/images/samples.png" width="260" alt="List of sample recordings to explore"> |
+
+### Review a recording
+| History | Session detail |
+| --- | --- |
+| <img src="docs/images/history.png" width="260" alt="Session history filtered by device"> | <img src="docs/images/session.png" width="260" alt="A recording's measurements and summary"> |
+
+### Questions and settings
+| Insights | Profile and backend connection |
+| --- | --- |
+| <img src="docs/images/insights.png" width="260" alt="Questions grounded in a synthetic recording"> | <img src="docs/images/profile.png" width="260" alt="Profile screen for connecting to your own backend"> |
